@@ -1,0 +1,102 @@
+{
+  "name": "streamdm",
+  "version": "1.0.0",
+  "description": "Cross-platform IDM-like Download Manager for Windows and Linux with embedded video player extension",
+  "license": "MIT",
+  "author": {
+    "name": "StreamDM Contributors",
+    "email": "streamdm@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/cinitechshop/streamdm",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "generate:icons": "node scripts/generate-icons.js",
+    "build:extensions": "node scripts/build-extensions.js",
+    "prepare:win-ffmpeg": "node scripts/prepare-win-ffmpeg.js",
+    "test": "node --test test/engine.test.js",
+    "dist:win": "node scripts/generate-icons.js && node scripts/build-extensions.js && node scripts/prepare-win-ffmpeg.js && electron-builder --win --x64 --ia32",
+    "dist:linux": "node scripts/generate-icons.js && node scripts/build-extensions.js && electron-builder --linux"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.streamdm.app",
+    "productName": "StreamDM",
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "files": [
+        "desktop/**/*",
+        "package.json",
+        "!node_modules/ffmpeg-static/ffmpeg*"
+      ],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ],
+      "icon": "desktop/assets/icon.ico",
+      "extraResources": [
+        {
+          "from": "extension/dist",
+          "to": "extensions"
+        },
+        {
+          "from": "build-resources/ffmpeg/${arch}",
+          "to": "bin"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StreamDM",
+      "installerIcon": "desktop/assets/icon.ico",
+      "uninstallerIcon": "desktop/assets/icon.ico",
+      "language": "3082",
+      "artifactName": "StreamDM-Setup-${version}-Win10-Win11-x86-x64.exe",
+      "runAfterFinish": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "category": "Network",
+      "maintainer": "StreamDM Contributors <streamdm@users.noreply.github.com>",
+      "artifactName": "StreamDM-${version}-${arch}.${ext}",
+      "icon": "desktop/assets/icon.png",
+      "extraResources": [
+        {
+          "from": "extension/dist",
+          "to": "extensions"
+        }
+      ]
+    }
+  },
+  "allowScripts": {
+    "electron@35.7.5": true,
+    "ffmpeg-static@5.3.0": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

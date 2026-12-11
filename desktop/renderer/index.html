@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamDM — Gestor de Descargas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Menu Bar (IDM Style) -->
+  <header class="menubar">
+    <div class="menubar-left">
+      <button class="menu-item" id="menu-add-url">Tareas</button>
+      <button class="menu-item" id="menu-resume-selected">Descargas</button>
+      <button class="menu-item" id="menu-toggle-theme">Vista (Tema)</button>
+      <button class="menu-item" id="menu-options">Opciones</button>
+      <button class="menu-item" id="menu-help-ext">Extensión Navegador</button>
+    </div>
+    <div class="menubar-right">
+      <span class="pill-status" id="bridge-pill">Extensión lista :45821</span>
+      <button class="btn-icon-small" id="btn-theme-toggle" title="Cambiar tema claro/oscuro">☀ / ☾</button>
+    </div>
+  </header>
+
+  <!-- Main Toolbar (IDM Icon Bar) -->
+  <nav class="toolbar">
+    <button class="tb-btn" id="tb-add" title="Añadir URL o stream (.mp4, .m3u8, .mpd)">
+      <span class="tb-icon tb-green">+</span>
+      <span>Añadir URL</span>
+    </button>
+    <button class="tb-btn" id="tb-resume" title="Reanudar descarga seleccionada">
+      <span class="tb-icon tb-blue">↓</span>
+      <span>Reanudar</span>
+    </button>
+    <button class="tb-btn" id="tb-stop" title="Pausar descarga seleccionada">
+      <span class="tb-icon tb-amber">■</span>
+      <span>Detener</span>
+    </button>
+    <button class="tb-btn" id="tb-stop-all" title="Detener todas las descargas activas">
+      <span class="tb-icon tb-red">✋</span>
+      <span>Detener todo</span>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tb-delete" title="Eliminar descarga seleccionada">
+      <span class="tb-icon tb-red">✕</span>
+      <span>Eliminar</span>
+    </button>
+    <button class="tb-btn" id="tb-delete-comp" title="Eliminar descargas completadas de la lista">
+      <span class="tb-icon tb-purple">🧹</span>
+      <span>Eliminar comp.</span>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tb-options" title="Configuración general y extensión">
+      <span class="tb-icon tb-slate">⚙</span>
+      <span>Opciones</span>
+    </button>
+    <button class="tb-btn" id="tb-scheduler" title="Programador de colas y límites de descarga">
+      <span class="tb-icon tb-purple">⏱</span>
+      <span>Programador</span>
+    </button>
+    <button class="tb-btn" id="tb-start-queue" title="Iniciar cola principal">
+      <span class="tb-icon tb-teal">▶</span>
+      <span>Iniciar cola</span>
+    </button>
+    <button class="tb-btn" id="tb-stop-queue" title="Detener cola principal">
+      <span class="tb-icon tb-red">⏹</span>
+      <span>Detener cola</span>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="tb-grabber" title="Escanear medios y enlaces de una web">
+      <span class="tb-icon tb-blue">🌐</span>
+      <span>Grabber</span>
+    </button>
+  </nav>
+
+  <!-- Main Split Layout -->
+  <div class="workspace">
+    <!-- Left Categories Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">Categorías</div>
+      <ul class="tree" id="category-tree">
+        <li class="tree-item active" data-filter="all">
+          <span class="tree-caret">▾</span> 📁 Todas las descargas
+          <span class="tree-count" id="cnt-all">0</span>
+        </li>
+        <ul class="tree-sub">
+          <li class="tree-item" data-filter="cat:Compressed">🗜 Comprimidos <span class="tree-count" id="cnt-Compressed">0</span></li>
+          <li class="tree-item" data-filter="cat:Documents">📄 Documentos <span class="tree-count" id="cnt-Documents">0</span></li>
+          <li class="tree-item" data-filter="cat:Music">🎵 Música <span class="tree-count" id="cnt-Music">0</span></li>
+          <li class="tree-item" data-filter="cat:Programs">📦 Programas <span class="tree-count" id="cnt-Programs">0</span></li>
+          <li class="tree-item" data-filter="cat:Video">🎬 Vídeos <span class="tree-count" id="cnt-Video">0</span></li>
+          <li class="tree-item" data-filter="cat:Other">📎 Otros <span class="tree-count" id="cnt-Other">0</span></li>
+        </ul>
+        <li class="tree-item" data-filter="unfinished">⏳ Sin completar <span class="tree-count" id="cnt-unfinished">0</span></li>
+        <li class="tree-item" data-filter="finished">✅ Completadas <span class="tree-count" id="cnt-finished">0</span></li>
+      </ul>
+
+      <div class="sidebar-header" style="margin-top:12px;">Colas</div>
+      <ul class="tree" id="queue-tree"></ul>
+    </aside>
+
+    <!-- Downloads Table -->
+    <main class="main-panel">
+      <div class="filter-bar">
+        <input type="search" id="search-input" placeholder="Buscar descarga por nombre, calidad o URL..." />
+        <span class="quota-banner" id="quota-banner" hidden></span>
+      </div>
+      <div class="table-wrap">
+        <table class="dl-table" id="downloads-table">
+          <thead>
+            <tr>
+              <th>Nombre de archivo</th>
+              <th style="width:48px;">Cola</th>
+              <th style="width:95px;">Tamaño</th>
+              <th style="width:155px;">Estado</th>
+              <th style="width:90px;">Tiempo rest.</th>
+              <th style="width:105px;">Velocidad</th>
+              <th style="width:120px;">Último intento</th>
+              <th>Calidad / Origen</th>
+            </tr>
+          </thead>
+          <tbody id="downloads-tbody"></tbody>
+        </table>
+      </div>
+      <footer class="statusbar">
+        <span id="status-summary">0 descargas</span>
+        <span id="status-speed">Velocidad total: 0 KB/s</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu" id="context-menu" hidden>
+    <button data-action="status">Ver estado de descarga</button>
+    <button data-action="resume">Reanudar / Iniciar</button>
+    <button data-action="pause">Pausar</button>
+    <hr />
+    <button data-action="open">Abrir archivo</button>
+    <button data-action="folder">Abrir carpeta contenedora</button>
+    <button data-action="copy-url">Copiar URL</button>
+    <hr />
+    <button data-action="delete">Quitar de la lista</button>
+    <button data-action="delete-disk" class="danger">Eliminar de la lista y del disco</button>
+  </div>
+
+  <!-- MODAL: Add URL / Probe Stream -->
+  <div class="modal-backdrop" id="modal-add" hidden>
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <span>Añadir nueva descarga (URL directa, HLS .m3u8 o DASH .mpd)</span>
+        <button class="modal-close" data-close="modal-add">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Dirección URL:</label>
+        <div class="row-gap">
+          <input type="url" id="add-url" placeholder="https://ejemplo.com/video.mp4 o master.m3u8" />
+          <button class="btn" id="btn-probe-url">Analizar</button>
+        </div>
+
+        <div id="add-qualities-wrap" hidden>
+          <label>Calidad / Resolución detectada:</label>
+          <select id="add-quality-select"></select>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Nombre de archivo:</label>
+            <input type="text" id="add-filename" placeholder="video.mp4" />
+          </div>
+          <div>
+            <label>Categoría:</label>
+            <select id="add-category">
+              <option value="">Automática</option>
+              <option value="Video">Vídeo</option>
+              <option value="Music">Música</option>
+              <option value="Compressed">Comprimidos</option>
+              <option value="Documents">Documentos</option>
+              <option value="Programs">Programas</option>
+              <option value="Other">Otros</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="adv-details">
+          <summary>Cabeceras opcionales (Referer / Cookie para reproductores protegidos)</summary>
+          <label>Referer:</label>
+          <input type="text" id="add-referer" placeholder="https://sitio-origen.com/" />
+          <label>Cookie:</label>
+          <input type="text" id="add-cookie" placeholder="session=..." />
+        </details>
+        <div class="probe-note" id="add-probe-note"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btn-add-later">Descargar luego (Cola)</button>
+        <button class="btn btn-primary" id="btn-add-now">Iniciar descarga</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IDM Download Status Dialog (Image 5) -->
+  <div class="modal-backdrop" id="modal-status" hidden>
+    <div class="modal modal-status">
+      <div class="modal-header">
+        <span id="st-window-title">0% Descarga</span>
+        <button class="modal-close" data-close="modal-status">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="st-tab-info">Estado de descarga</button>
+        <button class="tab" data-tab="st-tab-limiter">Limitador de velocidad</button>
+        <button class="tab" data-tab="st-tab-done">Opciones al completar</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tab-panel active" id="st-tab-info">
+          <div class="st-url" id="st-url"></div>
+          <div class="st-grid">
+            <span>Estado</span><strong id="st-status" class="accent-text">-</strong>
+            <span>Tamaño de archivo</span><span id="st-size">-</span>
+            <span>Descargado</span><span id="st-downloaded">-</span>
+            <span>Velocidad</span><span id="st-speed">-</span>
+            <span>Tiempo restante</span><span id="st-eta">-</span>
+            <span>Capacidad de reanudar</span><span id="st-resume">-</span>
+          </div>
+
+          <div class="progress-outer">
+            <div class="progress-inner" id="st-progress-bar" style="width:0%"></div>
+          </div>
+
+          <div class="st-actions-row">
+            <button class="btn" id="st-toggle-details">&lt;&lt; Ocultar detalles</button>
+            <div class="row-gap">
+              <button class="btn" id="st-btn-pause-resume">Pausar</button>
+              <button class="btn" id="st-btn-open-folder" hidden>Abrir carpeta</button>
+              <button class="btn" data-close="modal-status">Cerrar</button>
+            </div>
+          </div>
+
+          <div id="st-details-panel">
+            <div class="seg-title">Posiciones de inicio y progreso por conexiones</div>
+            <div class="seg-map" id="st-seg-map"></div>
+            <div class="seg-table-wrap">
+              <table class="seg-table">
+                <thead>
+                  <tr><th>N.</th><th>Descargado</th><th>Info</th></tr>
+                </thead>
+                <tbody id="st-seg-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="st-tab-limiter">
+          <label class="checkbox-row">
+            <input type="checkbox" id="st-limit-enabled" />
+            <span>Activar limitador de velocidad para esta descarga</span>
+          </label>
+          <div class="row-gap" style="margin-top:10px;">
+            <label style="margin:0;">Velocidad máxima (KB/s):</label>
+            <input type="number" id="st-limit-kbps" min="0" value="500" style="width:120px;" />
+            <button class="btn btn-primary" id="st-limit-apply">Aplicar</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="st-tab-done">
+          <label class="checkbox-row">
+            <input type="checkbox" id="st-done-open" />
+            <span>Abrir archivo automáticamente al completar</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="st-done-shutdown" />
+            <span>Apagar el ordenador al completar esta descarga</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Scheduler & Download Limits (Images 7 & 9) -->
+  <div class="modal-backdrop" id="modal-scheduler" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <span>Programador de colas y Límites de descarga</span>
+        <button class="modal-close" data-close="modal-scheduler">✕</button>
+      </div>
+      <div class="modal-body sched-layout">
+        <div class="sched-left">
+          <div class="sched-left-title">Colas</div>
+          <ul class="sched-list" id="sched-list"></ul>
+          <div class="row-gap" style="margin-top:8px;">
+            <button class="btn" id="sched-new-queue">Nueva cola</button>
+            <button class="btn" id="sched-del-queue">Eliminar</button>
+          </div>
+        </div>
+        <div class="sched-right" id="sched-right-queue">
+          <h4 id="sched-q-title">Cola principal</h4>
+          <div class="row-gap">
+            <label class="checkbox-row"><input type="radio" name="sched-mode" value="one-time" /> Descarga única</label>
+            <label class="checkbox-row"><input type="radio" name="sched-mode" value="periodic" /> Sincronización periódica</label>
+          </div>
+          <label class="checkbox-row"><input type="checkbox" id="sq-startup" /> Iniciar descarga al arrancar StreamDM</label>
+          <div class="row-gap">
+            <label class="checkbox-row"><input type="checkbox" id="sq-start-at" /> Iniciar a las:</label>
+            <input type="text" id="sq-start-time" value="23:00:00" style="width:100px;" />
+          </div>
+          <div class="row-gap">
+            <label class="checkbox-row"><input type="checkbox" id="sq-repeat" /> Repetir cada:</label>
+            <input type="number" id="sq-rep-h" min="0" max="72" value="2" style="width:65px;" /> h
+            <input type="number" id="sq-rep-m" min="0" max="59" value="0" style="width:65px;" /> min
+          </div>
+          <div class="days-grid" id="sq-days">
+            <label><input type="checkbox" data-day="0" /> Dom</label>
+            <label><input type="checkbox" data-day="1" /> Lun</label>
+            <label><input type="checkbox" data-day="2" /> Mar</label>
+            <label><input type="checkbox" data-day="3" /> Mié</label>
+            <label><input type="checkbox" data-day="4" /> Jue</label>
+            <label><input type="checkbox" data-day="5" /> Vie</label>
+            <label><input type="checkbox" data-day="6" /> Sáb</label>
+          </div>
+          <div class="row-gap">
+            <label class="checkbox-row"><input type="checkbox" id="sq-stop-at" /> Detener a las:</label>
+            <input type="text" id="sq-stop-time" value="07:30:00" style="width:100px;" />
+          </div>
+          <div class="row-gap">
+            <label style="margin:0;">Descargas simultáneas:</label>
+            <input type="number" id="sq-concurrent" min="1" max="10" value="3" style="width:70px;" />
+            <label style="margin:0;">Reintentos:</label>
+            <input type="number" id="sq-retries" min="0" max="50" value="10" style="width:70px;" />
+          </div>
+          <label class="checkbox-row"><input type="checkbox" id="sq-exit-done" /> Cerrar StreamDM al terminar la cola</label>
+          <div class="row-gap">
+            <label class="checkbox-row"><input type="checkbox" id="sq-shutdown-done" /> Acción de energía al terminar:</label>
+            <select id="sq-shutdown-mode" style="width:150px;">
+              <option value="shutdown">Apagar PC</option>
+              <option value="sleep">Suspender PC</option>
+              <option value="restart">Reiniciar PC</option>
+            </select>
+          </div>
+          <div class="row-gap" style="margin-top:12px;">
+            <button class="btn btn-primary" id="sq-start-now">Iniciar ahora</button>
+            <button class="btn" id="sq-stop-now">Detener</button>
+            <button class="btn" id="sq-save">Aplicar</button>
+          </div>
+        </div>
+
+        <div class="sched-right" id="sched-right-limits" hidden>
+          <h4>Límites de descarga (Cuota)</h4>
+          <label class="checkbox-row"><input type="checkbox" id="ql-enabled" /> Activar límites de descarga</label>
+          <div class="row-gap" style="margin-top:10px;">
+            <span>No descargar más de</span>
+            <input type="number" id="ql-max-mb" min="1" value="200" style="width:95px;" />
+            <span>MB cada</span>
+            <input type="number" id="ql-hours" min="1" value="5" style="width:75px;" />
+            <span>horas</span>
+          </div>
+          <div class="probe-note" id="ql-usage-note"></div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" id="ql-save">Guardar límites</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Options & Browser Extension Install -->
+  <div class="modal-backdrop" id="modal-options" hidden>
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <span>Opciones generales e integración con navegador</span>
+        <button class="modal-close" data-close="modal-options">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>Carpeta raíz de descargas:</label>
+        <div class="row-gap">
+          <input type="text" id="opt-dir" />
+          <button class="btn" id="opt-browse">Examinar...</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Conexiones simultáneas por archivo (1–16):</label>
+            <input type="number" id="opt-conn" min="1" max="16" value="8" />
+          </div>
+          <div>
+            <label>Límite global de velocidad (KB/s, 0 = ilimitado):</label>
+            <input type="number" id="opt-speed" min="0" value="0" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Puerto local del puente con navegador:</label>
+            <input type="number" id="opt-port" min="1024" max="65535" value="45821" />
+          </div>
+          <div>
+            <label>Tema visual:</label>
+            <select id="opt-theme">
+              <option value="dark">Oscuro (Dark)</option>
+              <option value="light">Claro (Light)</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="opt-autostart" />
+          <span>Iniciar automáticamente las descargas enviadas desde la extensión</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="opt-av" />
+          <span>Analizar archivos completados con antivirus (Windows Defender / ClamAV)</span>
+        </label>
+
+        <div class="ext-box">
+          <strong>Instalar extensión en tu navegador (detecta reproductores &lt;iframe&gt; y calidades):</strong>
+          <div class="ext-path-row">
+            <span>Chrome / Edge / Brave / Opera:</span>
+            <code id="opt-ext-chromium"></code>
+            <button class="btn btn-sm" id="btn-open-ext-chromium">Abrir carpeta</button>
+          </div>
+          <div class="ext-path-row">
+            <span>Firefox (Cargar complemento temporal en about:debugging):</span>
+            <code id="opt-ext-firefox"></code>
+            <button class="btn btn-sm" id="btn-open-ext-firefox">Abrir carpeta</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="modal-options">Cancelar</button>
+        <button class="btn btn-primary" id="opt-save">Guardar opciones</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Site Grabber -->
+  <div class="modal-backdrop" id="modal-grabber" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <span>Grabber — Explorar enlaces y vídeos de una página</span>
+        <button class="modal-close" data-close="modal-grabber">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-gap">
+          <input type="url" id="grab-url" placeholder="https://sitio-web.com/pagina" />
+          <button class="btn btn-primary" id="grab-scan">Escanear página</button>
+        </div>
+        <div class="grab-table-wrap">
+          <table class="dl-table">
+            <thead>
+              <tr>
+                <th style="width:34px;"><input type="checkbox" id="grab-check-all" /></th>
+                <th>Archivo</th>
+                <th style="width:95px;">Categoría</th>
+                <th style="width:75px;">Tipo</th>
+                <th>URL</th>
+              </tr>
+            </thead>
+            <tbody id="grab-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="grab-status" style="margin-right:auto;font-size:12px;opacity:.8;"></span>
+        <button class="btn" data-close="modal-grabber">Cerrar</button>
+        <button class="btn btn-primary" id="grab-download-selected">Descargar seleccionados</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+name: CI & Release (Windows + Linux)
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  verify-linux:
+    name: Verify & Package Linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Linux Electron & Packaging Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb rpm libgtk-3-0 libnss3 libgbm1 libasound2t64 || \
+          sudo apt-get install -y xvfb rpm libgtk-3-0 libnss3 libgbm1 libasound2
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Generate icons & build browser extensions
+        run: |
+          npm run generate:icons
+          npm run build:extensions
+
+      - name: Run unit & engine integration tests
+        run: npm test
+
+      - name: Headless Electron Smoke Test on Linux (Xvfb)
+        run: |
+          TMP_DATA=$(mktemp -d)
+          STREAMDM_DATA_DIR="$TMP_DATA" xvfb-run -a npx electron . --no-sandbox --smoke-test &
+          EPID=$!
+          OK=0
+          for i in $(seq 1 40); do
+            sleep 0.5
+            if curl -sf http://127.0.0.1:45821/api/ping | grep -q '"ok":true'; then
+              echo "Linux Electron smoke test passed!"
+              curl -s http://127.0.0.1:45821/api/ping
+              echo ""
+              OK=1
+              break
+            fi
+          done
+          kill $EPID 2>/dev/null || true
+          rm -rf "$TMP_DATA"
+          test "$OK" -eq 1
+
+      - name: Build Linux packages (.AppImage, .deb, .rpm)
+        run: npm run dist:linux
+
+      - name: Verify Linux artifacts
+        run: |
+          ls -lh dist/
+          test -n "$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name '*.deb' -print -quit)"
+          test -n "$(find dist -maxdepth 1 -name '*.rpm' -print -quit)"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamdm-linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+
+  verify-windows:
+    name: Verify & Package Windows (x86 + x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run unit & engine integration tests
+        run: npm test
+
+      - name: Build universal Windows NSIS installer (ia32 + x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win
+
+      - name: Package browser extensions archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path extension/dist/chromium, extension/dist/firefox -DestinationPath dist/StreamDM-Extensions.zip -Force
+          Get-ChildItem dist/
+
+      - name: Upload Windows & Extensions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamdm-windows-and-addons
+          path: |
+            dist/StreamDM-Setup-*.exe
+            dist/StreamDM-Extensions.zip
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify-linux, verify-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: streamdm-linux
+          path: release-assets
+
+      - name: Download Windows & Extensions artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: streamdm-windows-and-addons
+          path: release-assets
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

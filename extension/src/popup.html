@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>StreamDM Extension</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="hdr">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="StreamDM" width="22" height="22" />
+      <strong>StreamDM</strong>
+    </div>
+    <span class="badge offline" id="app-status">Verificando...</span>
+  </header>
+
+  <section class="section">
+    <div class="section-title">
+      <span>Vídeos y calidades detectadas</span>
+      <button id="btn-download-all" class="btn-mini" hidden>Descargar todo</button>
+    </div>
+    <div id="media-list" class="media-list">
+      <div class="empty">Reproduce un vídeo en la página (incluidos reproductores incrustados) para detectar todas sus calidades.</div>
+    </div>
+  </section>
+
+  <section class="section settings">
+    <label class="toggle">
+      <input type="checkbox" id="opt-floating" />
+      <span>Mostrar botón flotante sobre el reproductor</span>
+    </label>
+    <label class="toggle">
+      <input type="checkbox" id="opt-intercept" />
+      <span>Interceptar descargas del navegador</span>
+    </label>
+    <div class="port-row">
+      <span>Puerto StreamDM:</span>
+      <input type="number" id="opt-port" min="1024" max="65535" value="45821" />
+      <button id="btn-save-port" class="btn-mini">OK</button>
+    </div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

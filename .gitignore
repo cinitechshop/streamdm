@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & Installer artifacts
+dist/
+build-resources/
+extension/dist/
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary & test artifacts
+*.tmp
+*.part
+coverage/
+.env
