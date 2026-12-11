@@ -36,37 +36,6 @@ A diferencia de gestores que solo leen el enlace de la página HTML (descargando
 
 ---
 
-## Cómo subir este proyecto a GitHub y generar Releases automáticas
-
-El repositorio incluye el flujo automático [`.github/workflows/ci-release.yml`](.github/workflows/ci-release.yml) que ejecuta pruebas en **Ubuntu** y **Windows**, verifica el arranque de Electron en Linux (`Xvfb`) y compila los instaladores de Windows y Linux.
-
-### Opción A: Usando Git desde PowerShell o terminal
-1. Crea un repositorio vacío en tu cuenta de GitHub (por ejemplo `streamdm`), sin añadir `README` ni `.gitignore` iniciales.
-2. Si no tienes Git instalado en Windows, descárgalo desde [git-scm.com](https://git-scm.com/download/win) o usa **GitHub Desktop**.
-3. Inicializa el repositorio local y súbelo:
-   ```powershell
-   cd "C:\Users\Stream Plus\.gemini\antigravity\scratch\streamdm"
-   git init
-   git add .
-   git commit -m "feat: initial StreamDM release"
-   git branch -M main
-   git remote add origin https://github.com/cinitechshop/streamdm.git
-   git push -u origin main
-   ```
-4. **Publicar una Release con los instaladores compilados automáticamente:**
-   ```powershell
-   git tag v1.0.0
-   git push origin v1.0.0
-   ```
-   Al subir una etiqueta `v*`, GitHub Actions compilará y adjuntará automáticamente en **Releases**:
-   - `StreamDM-Setup-1.0.0-Win10-Win11-x86-x64.exe` (Windows 10/11 32 y 64 bits)
-   - `StreamDM-1.0.0-x86_64.AppImage`, `.deb` y `.rpm` (Linux)
-   - `StreamDM-Extensions.zip` (extensiones listas para Chromium y Firefox)
-
-> Recuerda actualizar el campo `"homepage"` en `package.json` con tu usuario real de GitHub si deseas que los metadatos del `.deb`/`.rpm` apunten a tu repositorio.
-
----
-
 ## Compilación manual desde el código fuente
 
 ### Requisitos
