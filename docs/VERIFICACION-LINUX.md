@@ -22,45 +22,9 @@ Al subir el repositorio a GitHub, el flujo [`.github/workflows/ci-release.yml`](
 
 ---
 
-## Método 2: Probar Linux GUI directamente dentro de Windows con WSL2 (WSLg)
-
-Windows 10 (compilación 19044+) y Windows 11 permiten abrir aplicaciones gráficas Linux directamente en tu escritorio de Windows mediante **WSL2 + WSLg**.
-
-1. Abre PowerShell como Administrador e instala Ubuntu en WSL2:
-   ```powershell
-   wsl --install -d Ubuntu
-   ```
-   *(Reinicia el PC si Windows te lo solicita y crea tu usuario/contraseña de Ubuntu).*
-
-2. Dentro de la terminal de Ubuntu, instala Node.js 22 y las librerías gráficas de Electron:
-   ```bash
-   sudo apt update
-   sudo apt install -y curl libgtk-3-0 libnss3 libgbm1 libasound2t64 || \
-   sudo apt install -y curl libgtk-3-0 libnss3 libgbm1 libasound2
-   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-   sudo apt install -y nodejs
-   ```
-
-3. Copia el proyecto al sistema de archivos nativo de Linux (para mejor rendimiento) e instala dependencias:
-   ```bash
-   cp -r "/mnt/c/Users/Stream Plus/.gemini/antigravity/scratch/streamdm" ~/streamdm
-   cd ~/streamdm
-   rm -rf node_modules dist build-resources
-   npm install
-   npm run generate:icons
-   npm run build:extensions
-   ```
-
-4. Ejecuta las pruebas y abre la ventana gráfica real de StreamDM en Linux:
-   ```bash
-   npm test
-   npx electron . --no-sandbox
-   ```
-   Verás abrirse la interfaz de **StreamDM** ejecutándose nativamente bajo Linux.
-
 ---
 
-## Método 3: Prueba en máquina virtual o distribución Linux real (VirtualBox / VMware / Live USB)
+## Método 2: Prueba en máquina virtual o distribución Linux real (VirtualBox / VMware / Live USB)
 
 Para validar los paquetes instalables finales (`.AppImage`, `.deb`, `.rpm`) generados por GitHub Actions o por `npm run dist:linux`:
 
@@ -87,9 +51,9 @@ chmod +x StreamDM-1.0.0-x86_64.AppImage
 
 ---
 
-## 4. Checklist de verificación manual en Linux
+## 3. Checklist de verificación manual en Linux
 
-Cuando pruebes StreamDM en un escritorio Linux (Método 2 o 3), comprueba estos 7 puntos:
+Cuando pruebes StreamDM en un escritorio Linux (Método 2), comprueba estos 7 puntos:
 
 - [ ] **Arribo gráfico e icono:** la ventana principal abre sin errores de consola y el icono en la bandeja del sistema (*System Tray*) aparece en GNOME/KDE/XFCE.
 - [ ] **Tests locales (`npm test`):** pasan `6/6` (confirma que el binario `ffmpeg` de Linux incluido en `ffmpeg-static` funciona).
