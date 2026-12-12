@@ -38,8 +38,8 @@ function escapeConcatPath(p) {
   return p.replace(/\\/g, '/').replace(/'/g, "'\\''");
 }
 
-function runFfmpeg(args, { onProgress, signal } = {}) {
-  const ffmpegPath = resolveFfmpegPath();
+function runFfmpeg(args, { onProgress, signal, ffmpegBin } = {}) {
+  const ffmpegPath = ffmpegBin || resolveFfmpegPath();
   return new Promise((resolve, reject) => {
     const child = spawn(ffmpegPath, args, {
       windowsHide: true,
@@ -104,34 +104,50 @@ async function remuxToMp4({
   onProgress,
   signal,
 }) {
-  const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
+  const buildArgs = (useAdtsBsf) => {
+    const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
 
-  if (concatListPath) {
-    args.push('-f', 'concat', '-safe', '0', '-i', concatListPath);
-  } else if (inputPath) {
-    if (isTs) args.push('-fflags', '+genpts');
-    args.push('-i', inputPath);
-  } else {
-    throw new Error('remuxToMp4 requires inputPath or concatListPath');
+    if (concatListPath) {
+      args.push('-f', 'concat', '-safe', '0', '-i', concatListPath);
+    } else if (inputPath) {
+      args.push('-i', inputPath);
+    } else {
+      throw new Error('remuxToMp4 requires inputPath or concatListPath');
+    }
+
+    if (audioConcatListPath) {
+      args.push('-f', 'concat', '-safe', '0', '-i', audioConcatListPath);
+    } else if (audioPath) {
+      args.push('-i', audioPath);
+    }
+
+    if (audioPath || audioConcatListPath) {
+      args.push('-map', '0:v:0?', '-map', '1:a:0?');
+    }
+
+    args.push('-c', 'copy');
+    if (useAdtsBsf) {
+      args.push('-bsf:a', 'aac_adtstoasc');
+    }
+    args.push('-movflags', '+faststart', outputPath);
+    return args;
+  };
+
+  try {
+    await runFfmpeg(buildArgs(false), { onProgress, signal });
+  } catch (err) {
+    const msg = String(err.message || '');
+    if (isTs && /aac_adtstoasc|ADTS/i.test(msg)) {
+      await runFfmpeg(buildArgs(true), { onProgress, signal });
+      return;
+    }
+    const sysFfmpeg = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+    if (/signal SIG/i.test(msg) && resolveFfmpegPath() !== sysFfmpeg) {
+      await runFfmpeg(buildArgs(false), { onProgress, signal, ffmpegBin: sysFfmpeg });
+      return;
+    }
+    throw err;
   }
-
-  if (audioConcatListPath) {
-    args.push('-f', 'concat', '-safe', '0', '-i', audioConcatListPath);
-  } else if (audioPath) {
-    args.push('-i', audioPath);
-  }
-
-  if (audioPath || audioConcatListPath) {
-    args.push('-map', '0:v:0?', '-map', '1:a:0?');
-  }
-
-  args.push('-c', 'copy');
-  if (isTs) {
-    args.push('-bsf:a', 'aac_adtstoasc');
-  }
-  args.push('-movflags', '+faststart', outputPath);
-
-  await runFfmpeg(args, { onProgress, signal });
 }
 
 /**
