@@ -79,12 +79,12 @@ function runFfmpeg(args, { onProgress, signal } = {}) {
       reject(new Error(`FFmpeg error (${ffmpegPath}): ${err.message}`));
     });
 
-    child.on('close', (code) => {
+    child.on('close', (code, sig) => {
       if (signal) signal.removeEventListener('abort', onAbort);
       if (code === 0) {
         resolve();
       } else {
-        reject(new Error(`FFmpeg exited with code ${code}: ${stderr.trim().slice(-600)}`));
+        reject(new Error(`FFmpeg exited with code ${code} (signal ${sig || 'none'}): ${stderr.trim().slice(-600)}`));
       }
     });
   });
@@ -109,6 +109,7 @@ async function remuxToMp4({
   if (concatListPath) {
     args.push('-f', 'concat', '-safe', '0', '-i', concatListPath);
   } else if (inputPath) {
+    if (isTs) args.push('-fflags', '+genpts');
     args.push('-i', inputPath);
   } else {
     throw new Error('remuxToMp4 requires inputPath or concatListPath');

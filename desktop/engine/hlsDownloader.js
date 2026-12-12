@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { EventEmitter } = require('events');
 const { fetchText, fetchBuffer } = require('./httpClient');
 const { parseHls } = require('./hlsParser');
-const { remuxToMp4, writeConcatFile } = require('./ffmpeg');
+const { remuxToMp4 } = require('./ffmpeg');
 const { uniqueOutputPath } = require('./directDownloader');
 
 function sequenceToIv(seq) {
@@ -327,18 +327,18 @@ class HlsDownloader extends EventEmitter {
         signal,
       });
     } else {
-      const concatVideo = path.join(this.tempDir, 'video_concat.txt');
-      writeConcatFile(concatVideo, videoSegs);
+      const videoCombinedTs = path.join(this.tempDir, 'video_combined.ts');
+      await this._assembleFmp4Track(videoSegs, videoCombinedTs);
 
-      let concatAudio = null;
+      let audioCombinedTs = null;
       if (audioSegs.length > 0) {
-        concatAudio = path.join(this.tempDir, 'audio_concat.txt');
-        writeConcatFile(concatAudio, audioSegs);
+        audioCombinedTs = path.join(this.tempDir, 'audio_combined.ts');
+        await this._assembleFmp4Track(audioSegs, audioCombinedTs);
       }
 
       await remuxToMp4({
-        concatListPath: concatVideo,
-        audioConcatListPath: concatAudio,
+        inputPath: videoCombinedTs,
+        audioPath: audioCombinedTs,
         outputPath: finalOut,
         isTs: true,
         signal,

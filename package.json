@@ -11,12 +11,13 @@
   "main": "desktop/main.js",
   "scripts": {
     "start": "electron .",
+    "postinstall": "node scripts/ensure-electron.js",
     "generate:icons": "node scripts/generate-icons.js",
     "build:extensions": "node scripts/build-extensions.js",
     "prepare:win-ffmpeg": "node scripts/prepare-win-ffmpeg.js",
     "test": "node --test test/engine.test.js",
-    "dist:win": "node scripts/generate-icons.js && node scripts/build-extensions.js && node scripts/prepare-win-ffmpeg.js && electron-builder --win --x64 --ia32",
-    "dist:linux": "node scripts/generate-icons.js && node scripts/build-extensions.js && electron-builder --linux"
+    "dist:win": "node scripts/generate-icons.js && node scripts/build-extensions.js && node scripts/prepare-win-ffmpeg.js && electron-builder --win --x64 --ia32 --publish never",
+    "dist:linux": "node scripts/generate-icons.js && node scripts/build-extensions.js && electron-builder --linux --publish never"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0"
