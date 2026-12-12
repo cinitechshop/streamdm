@@ -27,7 +27,7 @@ Un único archivo **`StreamDM-Setup-1.0.0-Win10-Win11-x86-x64.exe`** contiene am
 
 ## 2. Pasos de instalación
 
-1. Descarga **`StreamDM-Setup-1.0.0-Win10-Win11-x86-x64.exe`** desde la sección **Releases** de GitHub (o desde `dist/` si lo compilaste tú mismo).
+1. Descarga **[`StreamDM-Setup-1.0.0-Win10-Win11-x86-x64.exe`](https://github.com/cinitechshop/streamdm/releases/latest/download/StreamDM-Setup-1.0.0-Win10-Win11-x86-x64.exe)** desde la sección **[Releases](https://github.com/cinitechshop/streamdm/releases/latest)** de GitHub (o si descargaste el ZIP del repositorio, haz doble clic en `Instalar-StreamDM-Windows.bat` para descargarlo automáticamente).
 2. Haz doble clic sobre el archivo `.exe`.
 3. **Aviso de Windows SmartScreen (solo la primera vez):**
    Al ser una aplicación de código abierto sin firma comercial de pago (certificado EV), Windows Defender SmartScreen puede mostrar *"Windows protegió su PC"*:
