@@ -8,6 +8,13 @@ const { spawn } = require('child_process');
  */
 function resolveFfmpegPath() {
   const binName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+  if (process.platform === 'linux') {
+    for (const sysPath of ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) {
+      if (fs.existsSync(sysPath)) {
+        return sysPath;
+      }
+    }
+  }
   if (process.resourcesPath) {
     const extraResBin = path.join(process.resourcesPath, 'bin', binName);
     if (fs.existsSync(extraResBin)) {
@@ -104,7 +111,7 @@ async function remuxToMp4({
   onProgress,
   signal,
 }) {
-  const buildArgs = (useAdtsBsf) => {
+  const buildArgs = (useAdtsBsf, useFaststart = true) => {
     const args = ['-y', '-hide_banner', '-loglevel', 'warning'];
 
     if (concatListPath) {
@@ -129,22 +136,33 @@ async function remuxToMp4({
     if (useAdtsBsf) {
       args.push('-bsf:a', 'aac_adtstoasc');
     }
-    args.push('-movflags', '+faststart', outputPath);
+    if (useFaststart) {
+      args.push('-movflags', '+faststart');
+    }
+    args.push(outputPath);
     return args;
   };
 
   try {
-    await runFfmpeg(buildArgs(false), { onProgress, signal });
+    await runFfmpeg(buildArgs(false, true), { onProgress, signal });
   } catch (err) {
     const msg = String(err.message || '');
     if (isTs && /aac_adtstoasc|ADTS/i.test(msg)) {
-      await runFfmpeg(buildArgs(true), { onProgress, signal });
+      await runFfmpeg(buildArgs(true, true), { onProgress, signal });
       return;
     }
-    const sysFfmpeg = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-    if (/signal SIG/i.test(msg) && resolveFfmpegPath() !== sysFfmpeg) {
-      await runFfmpeg(buildArgs(false), { onProgress, signal, ffmpegBin: sysFfmpeg });
-      return;
+    if (/signal SIG/i.test(msg)) {
+      try {
+        await runFfmpeg(buildArgs(false, false), { onProgress, signal });
+        return;
+      } catch (retryErr) {
+        const sysFfmpeg = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+        if (resolveFfmpegPath() !== sysFfmpeg) {
+          await runFfmpeg(buildArgs(false, true), { onProgress, signal, ffmpegBin: sysFfmpeg });
+          return;
+        }
+        throw retryErr;
+      }
     }
     throw err;
   }

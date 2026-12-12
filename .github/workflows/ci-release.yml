@@ -25,8 +25,8 @@ jobs:
       - name: Install Linux Electron & Packaging Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb rpm libgtk-3-0 libnss3 libgbm1 libasound2t64 || \
-          sudo apt-get install -y xvfb rpm libgtk-3-0 libnss3 libgbm1 libasound2
+          sudo apt-get install -y xvfb rpm ffmpeg libgtk-3-0 libnss3 libgbm1 libasound2t64 || \
+          sudo apt-get install -y xvfb rpm ffmpeg libgtk-3-0 libnss3 libgbm1 libasound2
 
       - name: Install npm dependencies
         run: npm ci

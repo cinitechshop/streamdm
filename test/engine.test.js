@@ -155,14 +155,14 @@ test('HlsDownloader downloads AES-128 encrypted TS segments and remuxes valid MP
   const seg2Raw = path.join(tmpDir, 'seg2.ts');
   const gen1 = spawnSync(
     ffmpeg,
-    ['-y', '-f', 'lavfi', '-i', 'color=c=blue:s=320x240:d=1', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '1', '-c:v', 'mpeg2video', '-c:a', 'aac', '-f', 'mpegts', seg1Raw],
+    ['-y', '-f', 'lavfi', '-i', 'color=c=blue:s=320x240:d=1', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '1', '-c:v', 'mpeg4', '-c:a', 'aac', '-f', 'mpegts', seg1Raw],
     { windowsHide: true }
   );
   assert.equal(gen1.status, 0, `ffmpeg gen1 failed: ${gen1.stderr?.toString()}`);
 
   const gen2 = spawnSync(
     ffmpeg,
-    ['-y', '-f', 'lavfi', '-i', 'color=c=green:s=320x240:d=1', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '1', '-c:v', 'mpeg2video', '-c:a', 'aac', '-f', 'mpegts', seg2Raw],
+    ['-y', '-f', 'lavfi', '-i', 'color=c=green:s=320x240:d=1', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '1', '-c:v', 'mpeg4', '-c:a', 'aac', '-f', 'mpegts', seg2Raw],
     { windowsHide: true }
   );
   assert.equal(gen2.status, 0, `ffmpeg gen2 failed: ${gen2.stderr?.toString()}`);
