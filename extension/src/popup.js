@@ -109,7 +109,32 @@ async function init() {
       }
     });
 
+    const btnCopy = document.createElement('button');
+    btnCopy.className = 'btn-mini';
+    btnCopy.title = 'Copiar enlace para Auto-VOD';
+    btnCopy.textContent = '📋 Copiar';
+    btnCopy.addEventListener('click', async () => {
+      const hasExtras = Boolean(it.audioUrl || (it.headers && Object.keys(it.headers).length));
+      const text = hasExtras
+        ? JSON.stringify({
+            url: it.url,
+            audioUrl: it.audioUrl || undefined,
+            headers: it.headers || undefined,
+            pageUrl: activeTab.url || '',
+            type: it.type,
+          })
+        : it.url;
+      try {
+        await navigator.clipboard.writeText(text);
+        btnCopy.textContent = 'Copiado ✓';
+        setTimeout(() => { btnCopy.textContent = '📋 Copiar'; }, 1500);
+      } catch {
+        btnCopy.textContent = 'Error';
+      }
+    });
+
     card.appendChild(info);
+    card.appendChild(btnCopy);
     card.appendChild(btn);
     container.appendChild(card);
   }
